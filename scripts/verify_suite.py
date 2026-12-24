@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 
 SLUGS = {
+    "Bench": "bench",
     "LogicAnalyzer": "logic",
     "Oscilloscope": "scope",
     "Sdr": "sdr",
@@ -19,6 +20,7 @@ SLUGS = {
 }
 
 APPS = {
+    "bench": ("Bench", "HotWire Bench"),
     "logic-analyzer": ("LogicAnalyzer", "HotWire Logic"),
     "oscilloscope": ("Oscilloscope", "HotWire Scope"),
     "software-defined-radio": ("Sdr", "HotWire SDR"),
@@ -29,11 +31,15 @@ CORE = "hotwire-core"
 SITE = "hotwire-lab.github.io"
 
 MIN_VERSION_RE = re.compile(
-    r"ToolId::(?P<tool>LogicAnalyzer|Oscilloscope|Sdr|SerialTerminal|SignalGenerator)"
+    r"ToolId::(?P<tool>Bench|LogicAnalyzer|Oscilloscope|Sdr|SerialTerminal|SignalGenerator)"
     r"\s*=>\s*FirmwareVersion::new\((?P<major>\d+),\s*(?P<minor>\d+),\s*(?P<patch>\d+)\)"
 )
 FW_VERSION_RE = re.compile(r'#define\s+HOTWIRE_FW_VERSION\s+"([^"]+)"')
 README_MIN_RE = re.compile(r"\[Live\]\([^)]+\)\)\s*—\s*`v(\d+\.\d+\.\d+)\+`")
+
+
+def is_build_artifact(path: Path, root: Path) -> bool:
+    return any(part in {"build", ".pio", "target", "node_modules"} for part in path.relative_to(root).parts)
 
 
 def parse_version(raw: str) -> tuple[int, int, int] | None:
@@ -97,6 +103,8 @@ def main(root: Path) -> int:
         # Firmware source version vs core minimum.
         source_versions = []
         for ino in sorted((app_dir / "firmware").rglob("*.ino")):
+            if is_build_artifact(ino, root):
+                continue
             source_versions.extend(FW_VERSION_RE.findall(ino.read_text(encoding="utf-8")))
         if not source_versions:
             errors.append(f"{app}: no HOTWIRE_FW_VERSION in firmware sketches")
@@ -222,6 +230,8 @@ def main(root: Path) -> int:
     header_hashes: dict[str, list[str]] = {}
     for app in APPS:
         for header in (root / app / "firmware").rglob("hotwire_protocol.h"):
+            if is_build_artifact(header, root):
+                continue
             digest = __import__("hashlib").sha256(header.read_bytes()).hexdigest()
             header_hashes.setdefault(digest, []).append(str(header.relative_to(root)))
     if len(header_hashes) > 1:

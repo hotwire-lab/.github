@@ -18,6 +18,12 @@ jobs:
           repository: hotwire-lab/hotwire-core
           path: hotwire-core
 
+      - name: Checkout bench
+        uses: actions/checkout@v4
+        with:
+          repository: hotwire-lab/bench
+          path: bench
+
       - name: Checkout logic-analyzer
         uses: actions/checkout@v4
         with:
