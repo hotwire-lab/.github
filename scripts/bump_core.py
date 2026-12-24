@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bump the hotwire-core git tag in every HotWire app and refresh lockfiles."""
+"""Bump the hotwire-core git tag in every HotWire app and refresh READMEs and lockfiles."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 APPS = [
+    "bench",
     "logic-analyzer",
     "oscilloscope",
     "software-defined-radio",
@@ -47,6 +48,19 @@ def main() -> int:
             return 1
         cargo_toml.write_text(updated, encoding="utf-8")
         print(f"{app}: pinned hotwire-core {tag}")
+
+        readme = app_dir / "README.md"
+        if readme.is_file():
+            readme_text = readme.read_text(encoding="utf-8")
+            version = tag.removeprefix("v")
+            readme_updated, readme_count = re.subn(
+                r"(hotwire-core\s+v)\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.-]+)?",
+                lambda m: m.group(1) + version,
+                readme_text,
+            )
+            if readme_count:
+                readme.write_text(readme_updated, encoding="utf-8")
+                print(f"{app}: refreshed README hotwire-core version ({readme_count})")
 
         subprocess.run(["cargo", "update", "-p", "hotwire-core"], cwd=app_dir, check=True)
         if args.test:
