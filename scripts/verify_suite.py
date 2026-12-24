@@ -215,8 +215,10 @@ def main(root: Path) -> int:
         if "./fonts/ibm-plex-sans-latin-400-normal.woff2" not in sw:
             errors.append(f"{app}: sw.js does not precache local fonts")
 
-        # Docs mention the full five-tool switcher.
+        # Docs mention the full six-tool switcher (including Bench and Gen).
         readme = (app_dir / "README.md").read_text(encoding="utf-8")
+        if "Bench" not in readme:
+            errors.append(f"{app}: README does not mention the Bench tool")
         if "Gen" not in readme and "Signal Generator" not in readme:
             errors.append(f"{app}: README does not mention the Signal Generator tool")
 
